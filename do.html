@@ -172,7 +172,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-11-25b</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-01a</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -436,6 +436,10 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     pg.items = raw.filter((i, idx) => clean(i.str).trim() && !underCover(i, idx, pg.covers));
     for (const c of pg.covers) if (c.v) pg.items.push({ str: c.v, transform: [c.h, 0, 0, c.h, c.x, c.y], width: c.vw || c.w, height: c.h });
     pg.text = pg.items.map(i => clean(i.str)).join("\n");
+    // a scanned ATTACHED sheet may carry its B/L no. only in a typed comment box (FreeText annotation,
+    // e.g. "VESSEL: ... BL NO.HASLK01260906903B"): read those too, as the script does (user, 2026-12-01)
+    const notes = (await pg.p.getAnnotations()).map(a => (a.contentsObj && a.contentsObj.str) || a.contents || "").filter(s => s && s.trim());
+    if (notes.length) pg.text += "\n" + notes.map(clean).join("\n");
     pg.lines = buildLines(pg.items);
     const isDo = /CARGO\s*DELIVERY\s*ORDER/.test(pg.text);
     pg.type = isDo ? "do"

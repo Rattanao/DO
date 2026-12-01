@@ -163,6 +163,10 @@ for path in SRCS:
     covers = covers_of(src)
     for pi, pg in enumerate(src):
         text = CTRL.sub(" ", pg.get_text())
+        # a scanned ATTACHED sheet may carry its B/L no. only in a typed comment box (FreeText annotation); its
+        # box can be too small to show it all, so read the comment itself (same as do.html, user 2026-12-01)
+        for a in pg.annots():
+            if (a.info.get("content") or "").strip(): text += "\n" + CTRL.sub(" ", a.info["content"])
         for c in covers:
             if c["pi"] == pi and c.get("v"): text += "\n" + c["v"]
         kind = ("do" if re.search(r"CARGO\s*DELIVERY\s*ORDER", text)
