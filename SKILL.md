@@ -37,6 +37,9 @@ its B/L No. Columns are found by heading (`REC.`, `DEM.`, `B/L No.`), ATA from t
    in a file fed back in (pdf-lib XObjects named `EmbeddedPdfPage-<n>`, only ever drawn by the old
    stamp feature) are blanked out, so re-running an old output removes them.
 9. PDF text may use control characters as spaces (`\x03`); the script treats them as spaces.
+   A scanned ATTACHED sheet may carry its B/L no. only in a typed comment box (FreeText annotation, e.g.
+   `VESSEL: … BL NO.HASLK01260906903B`); the comment text is read too (script and web), even when the box is too
+   small to show it all (user, 2026-12-01).
 10. Every filled page gets invisible text `DO-DEM-FILLED`. A page that has it (or, in older outputs,
     the old CERTIFIED stamp text or a `เริ่มเก็บค่า` note) is skipped, so feeding an output back in
     never notes twice. A file that is already doubled must be redone from the original DO.
