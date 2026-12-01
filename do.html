@@ -91,6 +91,7 @@
   .chk input.fix { font: inherit; font-size: 14px; padding: 4px 6px; border: 2px solid var(--red); border-radius: 6px; width: 100%; min-width: 180px; margin-top: 4px; }
   .fixmsg { font-weight: 600; color: var(--navy); }
   .allok { background: #c6efce; color: #006100; font-weight: 700; padding: 10px 14px; border-radius: 8px; }
+  .dlmsg { align-self: center; font-size: 13px; } .dlmsg.ok { color: #1b7f3b; font-weight: 600; } .dlmsg.ng { color: #c62828; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -164,6 +165,7 @@
       <input type="search" id="search" autocomplete="off" placeholder="Search B/L No. / date">
       <button id="download">Download DO-DEM.pdf (x1 + x2)</button>
       <button id="print" class="ghost">Print x2</button>
+      <span id="dlMsg" class="dlmsg"></span>
     </div>
     <div class="tbl"><table>
       <thead><tr><th>Page</th><th>B/L No.</th><th>Type</th><th>Reefer power</th><th>DEM.</th><th>Note added</th></tr></thead>
@@ -172,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-01a</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-01b</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -827,7 +829,29 @@ function save(bytes, name) {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-// one click = both files: DO-DEM.pdf (x1) and DO-DEM-PRINT x 2.pdf (x2, print order)
+// several files with one click: choose the folder once and every file is written into it (Chrome / Edge,
+// user 2026-12-01); browsers without a folder picker get one download per file as before
+async function saveAll(files) {
+  const msg = $("dlMsg");
+  msg.className = "dlmsg"; msg.textContent = "";
+  if (!window.showDirectoryPicker) {
+    for (const [i, f] of files.entries()) { if (i) await new Promise(r => setTimeout(r, 600)); save(f.bytes, f.name); }
+    return;
+  }
+  let dir;
+  try { dir = await window.showDirectoryPicker({ id: "do-dem", mode: "readwrite", startIn: "downloads" }); }
+  catch (e) { return; }                          // folder not chosen
+  const bad = [];
+  for (const f of files) {
+    try { const w = await (await dir.getFileHandle(f.name, { create: true })).createWritable(); await w.write(f.bytes); await w.close(); }
+    catch (e) { bad.push(f.name); }              // e.g. the old file is still open in a PDF reader
+  }
+  msg.className = "dlmsg " + (bad.length ? "ng" : "ok");
+  msg.textContent = `Saved ${files.length - bad.length}/${files.length} files to the folder "${dir.name}"` +
+    (bad.length ? ` — could not save: ${bad.join(", ")} (close the open file, then click again)` : "");
+}
+
+// one click = both files: DO-DEM.pdf (x1) and DO-DEM-PRINT x 2.pdf (x2, print order), into one chosen folder
 async function download() {
   $("download").disabled = true;
   try {
@@ -837,10 +861,8 @@ async function download() {
       for (const pg of await d1.copyPages(src, printable(report.rows))) d1.addPage(pg);
       x1 = await d1.save();
     }
-    save(x1, OUTPUT_NAME);
     const x2 = await buildX2();
-    await new Promise(r => setTimeout(r, 600));   // a short gap so the browser takes the second download too
-    save(x2, PRINT_NAME);
+    await saveAll([{ bytes: x1, name: OUTPUT_NAME }, { bytes: x2, name: PRINT_NAME }]);
   } catch (err) {
     $("msg").textContent = "Download failed: " + err.message;
   }
@@ -986,7 +1008,7 @@ async function saveOver() {
   }
 }
 function saveFixed() {
-  for (const [fi, bytes] of fixedFiles) save(bytes, pdfFiles[fi].name.replace(/\.pdf$/i, "") + "-corrected.pdf");
+  saveAll([...fixedFiles].map(([fi, bytes]) => ({ bytes, name: pdfFiles[fi].name.replace(/\.pdf$/i, "") + "-corrected.pdf" })));
 }
 $("applyFix").onclick = applyFix;
 $("saveOver").onclick = saveOver;
@@ -995,7 +1017,7 @@ $("saveFixed").onclick = saveFixed;
 // ---------- events ----------
 function update() { $("run").disabled = !pdfFiles.length; $("clear").disabled = !(pdfFiles.length || xlsFile || report); }
 function clearAll() {
-  pdfFiles = []; xlsFile = report = null; overrides = {}; fileWarn = ""; autoNote = ""; fixedFiles = new Map(); hidden.clear();
+  pdfFiles = []; xlsFile = report = null; overrides = {}; fileWarn = ""; autoNote = ""; fixedFiles = new Map(); hidden.clear(); $("dlMsg").textContent = "";
   $("pdfText").innerHTML = $("xlsText").innerHTML = "Drop files here or <b>click to choose</b>";
   $("filePdf").value = $("fileXls").value = $("demAll").value = $("recAll").value = "";
   $("search").value = ""; $("msg").textContent = "";
