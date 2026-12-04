@@ -106,6 +106,8 @@ def contact_pick(lines, text):
     who = m.group(1)
     port, val = port_of_discharge(lines)
     body = CONTACTS.get((port, who))
+    if port == "UCTC" and who == "CNEE":   # UNITHAI has no LCL(CNEE): the status is wrong (user, 2026-12-04)
+        return None, f"  ** STATUS ผิด: UNITHAI (UTCT) ไม่มี LCL(CNEE) — แก้ STATUS ใน D/O ({val}) **"
     if not body:
         return None, f"  ** ไม่มีข้อความติดต่อสำหรับ LCL({who}) ท่า {val or '?'} **"
     return body, f" | ติดต่อ LCL({who}) {port}"

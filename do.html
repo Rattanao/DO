@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04b</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04c</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -277,6 +277,8 @@ function contactPick(lines, text) {
   const m = text.replace(/\n/g, " ").match(RE_LCL);
   if (!m) return { body: null, note: "" };
   const who = m[1], { port, val } = portOfDischarge(lines), body = CONTACTS[port + "|" + who];
+  // UNITHAI has no LCL(CNEE): the status is wrong (user, 2026-12-04) -> red row + message
+  if (port === "UCTC" && who === "CNEE") return { body: null, wrongLcl: true, note: ` · ⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O` };
   if (!body) return { body: null, note: ` · ⚠ no contact text for LCL(${who}) at ${val || "?"}` };
   return { body, note: ` · contact LCL(${who}) ${port}` };
 }
@@ -532,7 +534,7 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     const page = doc.getPage(n - 1), H = page.getHeight();
     const dups = dupPkgs(pg.lines);
     for (const l of dups) page.drawRectangle({ x: l.x0 - 1, y: l.y - .3 * l.h, width: l.x1 - l.x0 + 2, height: 1.3 * l.h, color: PDFLib.rgb(1, 1, 1) });
-    let { body: boxBody, note: boxNote } = contactPick(pg.lines, text), boxTop = 0, boxLimit = 0;
+    let { body: boxBody, note: boxNote, wrongLcl } = contactPick(pg.lines, text), boxTop = 0, boxLimit = 0;
     if (boxBody) {   // LCL contact box goes under the DEM note: move the notes up to just under the disclaimer
       const fa = freeArea(pg.lines, H), dy = fa.top - parts[0][0];
       parts = parts.map(([y, l]) => [y + dy, l]);
@@ -557,7 +559,7 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     }
     const missing = kind !== "ISO TANK+DG" && !noDem && !dem;
     out.push({ page: n, src: n, bl, master, kind, rec, dem, missing, cfs, noDem, status, inSheet: key0 !== null, reefer,
-               recMissing: reefer && !rec, noCbm,
+               recMissing: reefer && !rec, noCbm, wrongLcl: !!wrongLcl,
                note: (noCbm ? `⛔ CFS with Measurement ${noCbm} — NOT PRINTED until the D/O is fixed · ` : "") + (cfs ? (noDem ? "CFS split · " : "single CFS, filled like CY · ") : "") +
                      parts.filter(p => p[1]).map(p => p[1].map(l => l.map(s => s[0]).join("").trim()).join(" ")).join(" / ") + boxNote });
   }
@@ -738,7 +740,7 @@ function render() {
     : x.noDem ? `<td style="color:var(--muted)">${x.status} split — no DEM</td>`
     : `<td class="${x.missing ? "bad" : "b"}">${dateIn(x, "dem")}</td>`;
   $("tbody").innerHTML = rows.filter(x => !hidden.has(x.kind) && (!q || (x.bl + " " + x.note).toLowerCase().includes(q))).map(x =>
-    `<tr data-p="${x.page}" class="${x.noCbm ? "blocked" : ""}"><td>${x.page}</td><td class="b">${escapeHtml(x.bl)}</td>` +
+    `<tr data-p="${x.page}" class="${x.noCbm || x.wrongLcl ? "blocked" : ""}"><td>${x.page}</td><td class="b">${escapeHtml(x.bl)}</td>` +
     `<td class="kind" style="background:#${KINDS[x.kind]}">${x.kind}</td>${recCell(x)}${demCell(x)}` +
     `<td class="l">${escapeHtml(x.note)}</td></tr>`).join("");
   $("result").classList.remove("hidden");
@@ -775,6 +777,8 @@ async function run(keep) {
     render(); renderChecks();
     const dupNote = report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "";
     const cbmNote = "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)";
+    const lclNote = "⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O (red rows)";
+    if (report.rows.some(r => r.wrongLcl) && !$("msg").textContent.includes(lclNote)) $("msg").textContent = [lclNote, $("msg").textContent].filter(Boolean).join(" · ");
     if (report.rows.some(r => r.noCbm) && !$("msg").textContent.includes(cbmNote)) $("msg").textContent = [cbmNote, $("msg").textContent].filter(Boolean).join(" · ");
     if (dupNote && !$("msg").textContent.includes(dupNote)) $("msg").textContent = [$("msg").textContent, dupNote].filter(Boolean).join(" · ");
     preview(Math.min(page, report.rows.length));   // not awaited: the button is usable again at once
@@ -910,7 +914,7 @@ function renderChecks() {
                      : `<p class="allok">✓ Forms match the D/O on every field (${all.length} B/L)</p>`);
   $("applyFix").classList.toggle("hidden", !bad);
   // warning at the top too, and bring the table into view
-  $("msg").textContent = [fileWarn, report && report.rows.some(r => r.noCbm) ? "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)" : "", autoNote, report && report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "", bad ? `⚠ Forms do not match the D/O in ${bad} field(s) — correct them in the form-check table below` : ""].filter(Boolean).join(" · ");
+  $("msg").textContent = [fileWarn, report && report.rows.some(r => r.noCbm) ? "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)" : "", report && report.rows.some(r => r.wrongLcl) ? "⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O (red rows)" : "", autoNote, report && report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "", bad ? `⚠ Forms do not match the D/O in ${bad} field(s) — correct them in the form-check table below` : ""].filter(Boolean).join(" · ");
   if (bad) $("checkCard").scrollIntoView({ behavior: "smooth", block: "start" });
   $("saveOver").classList.toggle("hidden", !fixedFiles.size || ![...fixedFiles.keys()].some(i => pdfFiles[i] && pdfFiles[i].handle));
   $("saveFixed").classList.toggle("hidden", !fixedFiles.size);
