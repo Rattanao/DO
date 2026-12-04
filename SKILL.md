@@ -22,7 +22,7 @@ belongs to the ใบเปิดตู้ before it), otherwise ATTACHED sheet.
 its B/L No. Columns are found by heading (`REC.`, `DEM.`, `B/L No.`), ATA from the cell after `ATA`.
 
 1. Every DO: `เริ่มเก็บค่า DEM. วันที่.  <DEM.>`
-2. DG seen (UN no. / CLASS / CL9 in the goods text): add above it
+2. DG seen (UN no. / CLASS / CL9 in the goods text, **on the D/O page or its ATTACHED RIDER pages**, user 2026-12-04): add above it
    `SPECIAL CONTAINER` / `.......DG..........OP..........FR`
 3. Reefer seen (20RF / 40RH / TEMP): `เริ่มเก็บค่าไฟวันที่  <REC.>` then the DEM. line.
    REC. blank in the sheet → ATA + 3 days.

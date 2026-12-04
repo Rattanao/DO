@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-01b</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04a</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -511,7 +511,10 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     const key0 = bl in rows ? bl : master in rows ? master : null;
     const row = rows[key0] || {}, o = ov[n] || {};
     const dem = o.dem || row.dem || dates.dem || null;
-    const dg = RE_DG.test(text), reefer = RE_REEFER.test(text), tank = RE_TANK.test(text);
+    // DG / ISO TANK details may be only on the D/O's ATTACHED RIDER pages (user, 2026-12-04): look at those too
+    let full = text;
+    for (let j = n; j < pages.length && pages[j].type === "rider"; j++) full += "\n" + pages[j].text;
+    const dg = RE_DG.test(full), reefer = RE_REEFER.test(text), tank = RE_TANK.test(full);
     const demLine = dem && !noDem ? [[["เริ่มเก็บค่า DEM. วันที่.  ", false], [fmt(dem) + " ", true]]] : null;
     let kind, parts, rec = null;
     if (tank && dg) { kind = "ISO TANK+DG"; parts = [[700, SPECIAL]]; }
