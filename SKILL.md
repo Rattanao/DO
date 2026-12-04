@@ -75,7 +75,7 @@ its B/L No. Columns are found by heading (`REC.`, `DEM.`, `B/L No.`), ATA from t
     is `LCL(AGENT)` (แรงงานเรือ) or `LCL(CNEE)` (แรงงานลูกค้า), brackets optional (`LCL AGENT`), gets a blue box (Tahoma Bold up to 10pt, centred) **under the DEM note** (user, 2026-11-19): the notes move up to just
     under the disclaimer and the box (x 45-300, left of the signature line) fills the space down to the office address,
     its lines shrinking to fit. Chosen by the Port of discharge value: UTCT/UCTC/UNITHAI -> UCTC,
-    LAEM CHABANG -> LCB, BANGKOK -> BKK; **Place of delivery LAT KRABANG wins** -> LKR (the LCB text with (LKR)). Texts are in `CONTACTS` (fill_do.py and do.html, keep both the same):
+    LAEM CHABANG -> LCB, BANGKOK -> BKK; **Place of delivery LAT KRABANG wins** -> LKR (the LCB text with (LKR)). Next, a SHED NO. line with (0113) / UNITHAI / UTCT -> UCTC even when Port of discharge says BANGKOK (user, 2026-12-04). Texts are in `CONTACTS` (fill_do.py and do.html, keep both the same):
     BKK AGENT, BKK CNEE, LCB AGENT, UCTC AGENT. LCB / UCTC with LCL(CNEE) have no text yet -> reported
     `** ไม่มีข้อความติดต่อ… **`. A box that lies over goods text is reported (`** ทับข้อความ … **`).
     The DEM line is still filled on LCL D/Os.

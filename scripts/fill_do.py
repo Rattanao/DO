@@ -91,6 +91,9 @@ def value_under(lines, label):
 def port_of_discharge(lines):
     dlv = value_under(lines, r"Place\s*of\s*delivery")
     if re.search(r"LAT\s*KRABANG", dlv): return "LKR", dlv      # Place of delivery LAT KRABANG wins
+    # SHED NO. (0113) UNITHAI CONTAINER TERMINAL (UTCT) -> UCTC, even when Port of discharge says BANGKOK (user, 2026-12-04)
+    shed = next((l["s"] for l in lines if re.search(r"SHED\s*NO", l["s"])), "")
+    if re.search(r"\(0113\)|UNITHAI|UTCT|UCTC", shed): return "UCTC", shed
     val = value_under(lines, r"Port\s*of\s*discharge")
     port = ("UCTC" if re.search(r"UTCT|UCTC|UNITHAI", val) else "LCB" if re.search(r"LAEM", val)
             else "BKK" if re.search(r"BANGKOK", val) else "")

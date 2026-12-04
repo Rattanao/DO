@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04a</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04b</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -263,6 +263,9 @@ function valueUnder(lines, re) {
 function portOfDischarge(lines) {
   const dlv = valueUnder(lines, /Place\s*of\s*delivery/i);
   if (/LAT\s*KRABANG/.test(dlv)) return { port: "LKR", val: dlv };     // Place of delivery LAT KRABANG wins
+  // SHED NO. (0113) UNITHAI CONTAINER TERMINAL (UTCT) -> UCTC, even when Port of discharge says BANGKOK (user, 2026-12-04)
+  const shed = (lines.find(l => /SHED\s*NO/.test(l.str)) || {}).str || "";
+  if (/\(0113\)|UNITHAI|UTCT|UCTC/.test(shed)) return { port: "UCTC", val: shed };
   const val = valueUnder(lines, /Port\s*of\s*discharge/i);
   const port = /UTCT|UCTC|UNITHAI/.test(val) ? "UCTC" : /LAEM/.test(val) ? "LCB" : /BANGKOK/.test(val) ? "BKK" : "";
   return { port, val };
