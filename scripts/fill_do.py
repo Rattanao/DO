@@ -389,9 +389,13 @@ def put_set(i):
     # without a B/L no. -> the DEPOT sheet.
     seen = set()
     sheets = [k for k, q in enumerate(info) if q["kind"] == "sheet" and q["bl"] == p["bl"]]
+    # The ATTACHED sheets themselves (description / shipping marks) always come first, then the ใบเปิด sheets
+    # (user, 2026-12-04): UTCT form with the B/L no. -> UTCT form without it -> DEPOT. Not by file order.
     def rank(k):
-        q = info[k]
-        return 2 if re.search(r"DEPOT", q["text"]) else 0 if q["own_bl"] else 1
+        t = info[k]["text"]
+        if re.search(r"DEPOT", t): return 3
+        if re.search(r"\bUTCT\b", t) and not re.search(r"ATTACHED", t): return 1 if info[k]["own_bl"] else 2
+        return 0
     for k in sorted(sheets, key=lambda k: (rank(k), k)):
         key = re.sub(r"\s+", " ", info[k]["text"]).strip()
         if key in seen: dropped.append(k); used.add(k); continue

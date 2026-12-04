@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04c</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-04d</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -596,7 +596,9 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     for (let j = i + 1; j < pages.length && pages[j].type === "rider"; j++) put(j);
     // ATTACHED sheets right after the D/O, one copy of each (identical pages dropped), in the user's example order:
     // the sheet with the B/L no. (UTCT form) -> the sheet without a B/L no. -> the DEPOT sheet
-    const rank = q => /DEPOT/.test(q.text) ? 2 : q.ownBl ? 0 : 1, seen = new Set();
+    // the ATTACHED sheets themselves (description / shipping marks) always first, then the ใบเปิด sheets
+    // (user, 2026-12-04): UTCT form with the B/L no. -> UTCT form without it -> DEPOT. Not by file order.
+    const rank = q => /DEPOT/.test(q.text) ? 3 : /\bUTCT\b/.test(q.text) && !/ATTACHED/.test(q.text) ? (q.ownBl ? 1 : 2) : 0, seen = new Set();
     pages.map((q, j) => j).filter(j => pages[j].type === "sheet" && pages[j].bl === pg.bl)
       .sort((a, b) => rank(pages[a]) - rank(pages[b]) || a - b)
       .forEach(j => {
