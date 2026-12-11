@@ -263,7 +263,7 @@ def dup_pkgs(page):
     return [(r, s) for r, s in L if r.y0 > pk[0].y0 and abs(r.x0 - kind.x0) < 4 and pkg_key(s) == want]
 
 # ---------- fill the D/O pages ----------
-RWARN = {}   # B/L -> reefer size without TEMP, or TEMP without reefer size
+RWARN = {}   # B/L -> reefer size without TEMP
 BLOCK = {}   # B/L -> its Measurement, for CFS D/Os with Measurement 0 (left out of both output files)
 report, pages = [], []          # pages: (attached, cfs, master B/L) per page, for the print x2 file
 for page in doc:
@@ -308,14 +308,13 @@ for page in doc:
         full += "\n" + info[j]["text"]; j += 1
     dg = bool(re.search(r"\bUN\s*(NO\.?)?\s*:?\s*\d{4}\b|\bCL(ASS)?\s*:?\s*(1\.[1-6]|2\.[1-3]|4\.[1-3]|5\.[12]|6\.[12]|[1-9])(?!\d|\.\d)", full))
     # reefer = reefer container size (20RF / 40RH / R40H ...) AND TEMP, always both (user, 2026-12-11).
-    # Only one of them -> the D/O is wrong: warn, and no power-charge line is typed.
+    # Reefer size without TEMP -> the D/O is wrong: warn, no power-charge line. TEMP without a reefer size
+    # (e.g. 40HC "HIGH TEMP. TYPE" goods) -> simply not reefer, no warning (user, 2026-12-11).
     rsize = re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
     # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
     rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full)
     reefer = bool(rsize and rtemp)
-    rwarn = ("" if bool(rsize) == bool(rtemp) else
-             f"  ** เอกสารไม่ครบ: มีขนาดตู้เย็น {rsize.group()} แต่ไม่มี TEMP -> ไม่ใส่ค่าไฟ ตรวจ D/O **" if rsize else
-             f"  ** เอกสารไม่ครบ: มี TEMP ({rtemp.group().strip()}) แต่ไม่มีขนาดตู้เย็น 20RF / 40RH / R40H -> ไม่ใส่ค่าไฟ ตรวจ D/O **")
+    rwarn = f"  ** เอกสารไม่ครบ: มีขนาดตู้เย็น {rsize.group()} แต่ไม่มี TEMP -> ไม่ใส่ค่าไฟ ตรวจ D/O **" if rsize and not rtemp else ""
     if rwarn: RWARN[bl] = rwarn.strip(" *")
     tank = bool(re.search(r"ISO\s*TANK|\b\d\dTK\b", full))
     no_dem = cfs and is_split(bl)
