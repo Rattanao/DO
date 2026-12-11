@@ -132,7 +132,7 @@
     <p class="rules">
       <b>Every D/O</b>: DEM start date ·
       <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER ·
-      <b>Reefer</b> (size <code>20RF</code> / <code>40RH</code> / <code>R40H</code>; the word TEMP alone is not enough): adds the power-charge start date ·
+      <b>Reefer</b> (size <code>20RF</code> / <code>40RH</code> / <code>R40H</code> <b>and</b> <code>TEMP</code>, both; only one = red warning, no power date): adds the power-charge start date ·
       <b>ISO TANK + DG</b>: SPECIAL CONTAINER only ·
       <b>CFS split</b> (master B/L + A, B, C…): no DEM · <b>Single CFS</b>: same as CY ·
       <b>ATTACHED RIDER</b> pages: left as they are<br>
@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-11b</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-11c</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -187,8 +187,10 @@ const SCALE = 6;                      // canvas px per pt (notes are embedded as
 const RE_BL = /HASL\w+/;
 // DG class must be a real class / division (CL 2.0 in a store name is not DG)
 const RE_DG = /\bUN\s*(NO\.?)?\s*:?\s*\d{4}\b|\bCL(ASS)?\s*:?\s*(1\.[1-6]|2\.[1-3]|4\.[1-3]|5\.[12]|6\.[12]|[1-9])(?!\d|\.\d)/;
-// reefer only by container size (20RF / 40RH / R40H ...), never by the word TEMP alone: "HIGH TEMP. TYPE" goods are not reefer (user, 2026-12-11)
-const RE_REEFER = /\b(20|40|45)R[FH]|\bR(20|40|45)[FH]\b/;
+// reefer = reefer container size (20RF / 40RH / R40H ...) AND TEMP, always both (user, 2026-12-11);
+// only one of them -> the D/O is wrong: red warning, no power-charge line
+const RE_REEFER = /\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b/;
+const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
 const RE_TANK = /ISO\s*TANK|\b\d\dTK\b/;
 const RE_STATUS = /\b(CY|CFS)\s*\/\s*(CY|CFS)\b/;
 const KINDS = { "GENERAL": "DDEBF7", "DG": "FFE0B2", "REEFER": "C8E6C9", "REEFER+DG": "E1BEE7", "ISO TANK+DG": "FFCDD2", "ATTACHED RIDER": "BBDEFB", "ATTACHED SHEET": "D1C4E9", "OPENING FORM": "FFF59D", "REMOVAL REQUEST": "FFF59D", "SKIPPED": "E0E0E0" };
@@ -520,7 +522,10 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     // DG / ISO TANK details may be only on the D/O's ATTACHED RIDER pages (user, 2026-12-04): look at those too
     let full = text;
     for (let j = n; j < pages.length && pages[j].type === "rider"; j++) full += "\n" + pages[j].text;
-    const dg = RE_DG.test(full), reefer = RE_REEFER.test(text), tank = RE_TANK.test(full);
+    const dg = RE_DG.test(full), tank = RE_TANK.test(full), rSize = full.match(RE_REEFER), rTemp = full.match(RE_TEMP);
+    const reefer = !!(rSize && rTemp);
+    const reeferWarn = !rSize === !rTemp ? "" : rSize ? `⛔ reefer size ${rSize[0]} but no TEMP — no power-charge date typed, check the D/O`
+                                                    : `⛔ TEMP (${rTemp[0].trim()}) but no reefer size 20RF / 40RH / R40H — no power-charge date typed, check the D/O`;
     const demLine = dem && !noDem ? [[["เริ่มเก็บค่า DEM. วันที่.  ", false], [fmt(dem) + " ", true]]] : null;
     let kind, parts, rec = null;
     if (tank && dg) { kind = "ISO TANK+DG"; parts = [[700, SPECIAL]]; }
@@ -560,8 +565,8 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     }
     const missing = kind !== "ISO TANK+DG" && !noDem && !dem;
     out.push({ page: n, src: n, bl, master, kind, rec, dem, missing, cfs, noDem, status, inSheet: key0 !== null, reefer,
-               recMissing: reefer && !rec, noCbm, wrongLcl: !!wrongLcl,
-               note: (noCbm ? `⛔ CFS with Measurement ${noCbm} — NOT PRINTED until the D/O is fixed · ` : "") + (cfs ? (noDem ? "CFS split · " : "single CFS, filled like CY · ") : "") +
+               recMissing: reefer && !rec, noCbm, wrongLcl: !!wrongLcl, reeferWarn,
+               note: (reeferWarn ? reeferWarn + " · " : "") + (noCbm ? `⛔ CFS with Measurement ${noCbm} — NOT PRINTED until the D/O is fixed · ` : "") + (cfs ? (noDem ? "CFS split · " : "single CFS, filled like CY · ") : "") +
                      parts.filter(p => p[1]).map(p => p[1].map(l => l.map(s => s[0]).join("").trim()).join(" ")).join(" / ") + boxNote });
   }
 
@@ -743,7 +748,7 @@ function render() {
     : x.noDem ? `<td style="color:var(--muted)">${x.status} split — no DEM</td>`
     : `<td class="${x.missing ? "bad" : "b"}">${dateIn(x, "dem")}</td>`;
   $("tbody").innerHTML = rows.filter(x => !hidden.has(x.kind) && (!q || (x.bl + " " + x.note).toLowerCase().includes(q))).map(x =>
-    `<tr data-p="${x.page}" class="${x.noCbm || x.wrongLcl ? "blocked" : ""}"><td>${x.page}</td><td class="b">${escapeHtml(x.bl)}</td>` +
+    `<tr data-p="${x.page}" class="${x.noCbm || x.wrongLcl || x.reeferWarn ? "blocked" : ""}"><td>${x.page}</td><td class="b">${escapeHtml(x.bl)}</td>` +
     `<td class="kind" style="background:#${KINDS[x.kind]}">${x.kind}</td>${recCell(x)}${demCell(x)}` +
     `<td class="l">${escapeHtml(x.note)}</td></tr>`).join("");
   $("result").classList.remove("hidden");
@@ -781,6 +786,8 @@ async function run(keep) {
     const dupNote = report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "";
     const cbmNote = "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)";
     const lclNote = "⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O (red rows)";
+    const rfNote = "⛔ Reefer size and TEMP must both be on the D/O — one is missing, no power-charge date typed (red rows)";
+    if (report.rows.some(r => r.reeferWarn) && !$("msg").textContent.includes(rfNote)) $("msg").textContent = [rfNote, $("msg").textContent].filter(Boolean).join(" · ");
     if (report.rows.some(r => r.wrongLcl) && !$("msg").textContent.includes(lclNote)) $("msg").textContent = [lclNote, $("msg").textContent].filter(Boolean).join(" · ");
     if (report.rows.some(r => r.noCbm) && !$("msg").textContent.includes(cbmNote)) $("msg").textContent = [cbmNote, $("msg").textContent].filter(Boolean).join(" · ");
     if (dupNote && !$("msg").textContent.includes(dupNote)) $("msg").textContent = [$("msg").textContent, dupNote].filter(Boolean).join(" · ");
@@ -917,7 +924,7 @@ function renderChecks() {
                      : `<p class="allok">✓ Forms match the D/O on every field (${all.length} B/L)</p>`);
   $("applyFix").classList.toggle("hidden", !bad);
   // warning at the top too, and bring the table into view
-  $("msg").textContent = [fileWarn, report && report.rows.some(r => r.noCbm) ? "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)" : "", report && report.rows.some(r => r.wrongLcl) ? "⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O (red rows)" : "", autoNote, report && report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "", bad ? `⚠ Forms do not match the D/O in ${bad} field(s) — correct them in the form-check table below` : ""].filter(Boolean).join(" · ");
+  $("msg").textContent = [fileWarn, report && report.rows.some(r => r.noCbm) ? "⛔ CFS D/O with Measurement 0 — not printed until the D/O is fixed (red rows)" : "", report && report.rows.some(r => r.reeferWarn) ? "⛔ Reefer size and TEMP must both be on the D/O — one is missing, no power-charge date typed (red rows)" : "", report && report.rows.some(r => r.wrongLcl) ? "⛔ WRONG STATUS: UNITHAI (UTCT) has no LCL(CNEE) — fix the STATUS on the D/O (red rows)" : "", autoNote, report && report.dropped ? `${report.dropped} duplicate ATTACHED page(s) left out (one copy kept)` : "", bad ? `⚠ Forms do not match the D/O in ${bad} field(s) — correct them in the form-check table below` : ""].filter(Boolean).join(" · ");
   if (bad) $("checkCard").scrollIntoView({ behavior: "smooth", block: "start" });
   $("saveOver").classList.toggle("hidden", !fixedFiles.size || ![...fixedFiles.keys()].some(i => pdfFiles[i] && pdfFiles[i].handle));
   $("saveFixed").classList.toggle("hidden", !fixedFiles.size);

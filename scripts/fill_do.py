@@ -263,6 +263,7 @@ def dup_pkgs(page):
     return [(r, s) for r, s in L if r.y0 > pk[0].y0 and abs(r.x0 - kind.x0) < 4 and pkg_key(s) == want]
 
 # ---------- fill the D/O pages ----------
+RWARN = {}   # B/L -> reefer size without TEMP, or TEMP without reefer size
 BLOCK = {}   # B/L -> its Measurement, for CFS D/Os with Measurement 0 (left out of both output files)
 report, pages = [], []          # pages: (attached, cfs, master B/L) per page, for the print x2 file
 for page in doc:
@@ -306,9 +307,16 @@ for page in doc:
     while j < len(info) and info[j]["kind"] == "rider":
         full += "\n" + info[j]["text"]; j += 1
     dg = bool(re.search(r"\bUN\s*(NO\.?)?\s*:?\s*\d{4}\b|\bCL(ASS)?\s*:?\s*(1\.[1-6]|2\.[1-3]|4\.[1-3]|5\.[12]|6\.[12]|[1-9])(?!\d|\.\d)", full))
-    # reefer only by container size (20RF / 40RH / R40H ...), never by the word TEMP alone:
-    # "HIGH TEMP. TYPE" goods are not reefer (user, 2026-12-11)
-    reefer = bool(re.search(r"\b(20|40|45)R[FH]|\bR(20|40|45)[FH]\b", text))
+    # reefer = reefer container size (20RF / 40RH / R40H ...) AND TEMP, always both (user, 2026-12-11).
+    # Only one of them -> the D/O is wrong: warn, and no power-charge line is typed.
+    rsize = re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
+    # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
+    rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full)
+    reefer = bool(rsize and rtemp)
+    rwarn = ("" if bool(rsize) == bool(rtemp) else
+             f"  ** เอกสารไม่ครบ: มีขนาดตู้เย็น {rsize.group()} แต่ไม่มี TEMP -> ไม่ใส่ค่าไฟ ตรวจ D/O **" if rsize else
+             f"  ** เอกสารไม่ครบ: มี TEMP ({rtemp.group().strip()}) แต่ไม่มีขนาดตู้เย็น 20RF / 40RH / R40H -> ไม่ใส่ค่าไฟ ตรวจ D/O **")
+    if rwarn: RWARN[bl] = rwarn.strip(" *")
     tank = bool(re.search(r"ISO\s*TANK|\b\d\dTK\b", full))
     no_dem = cfs and is_split(bl)
     # CFS D/O (CY/CFS, CFS/CFS) must have a Measurement: 0 (or none) -> not printed until the D/O is fixed (user, 2026-11-25)
@@ -334,6 +342,7 @@ for page in doc:
         if not dem_s: kind += "  ** ไม่มีวันที่ DEM ใน CHECK DEM **"
     elif not dem_s and not (tank and dg):
         kind += "  ** ไม่มีวันที่ DEM ใน CHECK DEM **"
+    kind += rwarn
     body, box = contact_pick(p["lines"], text)
     if body:   # LCL contact box goes under the DEM note: move the notes up to just under the disclaimer
         top, limit = free_area(p["lines"])
@@ -548,6 +557,8 @@ for n, r in enumerate(report, 1): print(n, *r[1:], sep=" | ")
 print(f"\nไฟล์ปริ้น x2: {os.path.basename(OUT_PRINT)} ({len(prn)} หน้า)")
 for g in moved:
     print("ตู้เดียวกัน เรียงต่อกัน: " + ", ".join(g))
+for b, v in RWARN.items():
+    print(f"** {b} {v} **")
 for b, v in BLOCK.items():
     print(f"** {b} STATUS CFS แต่ Measurement = {v} -> ไม่ใส่ในไฟล์ปริ้น แก้ D/O ก่อนแล้วทำใหม่ **")
 if dropped:
