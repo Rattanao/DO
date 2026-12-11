@@ -306,7 +306,9 @@ for page in doc:
     while j < len(info) and info[j]["kind"] == "rider":
         full += "\n" + info[j]["text"]; j += 1
     dg = bool(re.search(r"\bUN\s*(NO\.?)?\s*:?\s*\d{4}\b|\bCL(ASS)?\s*:?\s*(1\.[1-6]|2\.[1-3]|4\.[1-3]|5\.[12]|6\.[12]|[1-9])(?!\d|\.\d)", full))
-    reefer = bool(re.search(r"\b(20|40|45)R[FH]|\bTEMP\b", text))
+    # reefer only by container size (20RF / 40RH / R40H ...), never by the word TEMP alone:
+    # "HIGH TEMP. TYPE" goods are not reefer (user, 2026-12-11)
+    reefer = bool(re.search(r"\b(20|40|45)R[FH]|\bR(20|40|45)[FH]\b", text))
     tank = bool(re.search(r"ISO\s*TANK|\b\d\dTK\b", full))
     no_dem = cfs and is_split(bl)
     # CFS D/O (CY/CFS, CFS/CFS) must have a Measurement: 0 (or none) -> not printed until the D/O is fixed (user, 2026-11-25)

@@ -24,7 +24,7 @@ its B/L No. Columns are found by heading (`REC.`, `DEM.`, `B/L No.`), ATA from t
 1. Every DO: `เริ่มเก็บค่า DEM. วันที่.  <DEM.>`
 2. DG seen (UN no. / CLASS / CL9 in the goods text, **on the D/O page or its ATTACHED RIDER pages**, user 2026-12-04): add above it
    `SPECIAL CONTAINER` / `.......DG..........OP..........FR`
-3. Reefer seen (20RF / 40RH / TEMP): `เริ่มเก็บค่าไฟวันที่  <REC.>` then the DEM. line.
+3. Reefer seen by container size only (20RF / 40RF / 40RH / R40H …; the word TEMP alone, e.g. "HIGH TEMP. TYPE" goods, is NOT reefer): `เริ่มเก็บค่าไฟวันที่  <REC.>` then the DEM. line.
    REC. blank in the sheet → ATA + 3 days.
 4. ISO TANK with DG: only the SPECIAL CONTAINER block, no DEM. line.
 5. Status CFS/CFS or CY/CFS: **split** set (a house B/L ending in any letter: `...A`, `...B`, `...N` (confirmed 2026-11-11), or a master B/L whose house B/Ls
