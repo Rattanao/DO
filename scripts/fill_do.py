@@ -180,7 +180,10 @@ for path in SRCS:
                 else "open2" if "อารักขาของศุลกากร" in text
                 else "sheet")
         m = RE_BL.search(text)
-        bl = m.group() if m else last_bl           # คำร้อง (page 2) has no B/L: it belongs to the form before it
+        # an ATTACHED sheet saved as a picture (Attached.html SAVE PDF, "Attached HASLS21261200433.pdf") has no text:
+        # its B/L no. is only in the file name (user, 2026-12-11)
+        fm = RE_BL.search(os.path.basename(path).upper())
+        bl = m.group() if m else fm.group() if fm else last_bl   # คำร้อง (page 2) has no B/L: it belongs to the form before it
         last_bl = bl
         info.append({"kind": kind, "bl": bl, "text": text, "file": os.path.basename(path), "own_bl": bool(m),
                      "lines": lines_of(pg, [c for c in covers if c["pi"] == pi])})
@@ -416,7 +419,7 @@ def put_set(i):
         return 0
     for k in sorted(sheets, key=lambda k: (rank(k), k)):
         key = re.sub(r"\s+", " ", info[k]["text"]).strip()
-        if key in seen: dropped.append(k); used.add(k); continue
+        if key and key in seen: dropped.append(k); used.add(k); continue   # picture-only pages (no text) are never duplicates
         seen.add(key); put(k)
     for k, q in enumerate(info):
         if q["kind"] in ("open1", "open2") and q["bl"] == p["bl"]: put(k)

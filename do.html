@@ -476,7 +476,10 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
       : /อารักขาของศุลกากร/.test(pg.text) ? "open2"
       : "sheet";
     const m = pg.text.match(RE_BL);
-    pg.bl = m ? m[0] : lastBl;                 // คำร้อง (page 2) has no B/L: it belongs to the form before it
+    // an ATTACHED sheet saved as a picture (Attached.html SAVE PDF, "Attached HASLS21261200433.pdf") has no text:
+    // its B/L no. is only in the file name (user, 2026-12-11)
+    const fm = (pdfs[pg.fi] && pdfs[pg.fi].name || "").toUpperCase().match(RE_BL);
+    pg.bl = m ? m[0] : fm ? fm[0] : lastBl;    // คำร้อง (page 2) has no B/L: it belongs to the form before it
     pg.ownBl = !!m;
     lastBl = pg.bl;
   }
@@ -630,7 +633,7 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
       .sort((a, b) => rank(pages[a]) - rank(pages[b]) || a - b)
       .forEach(j => {
         const key = pages[j].text.replace(/\s+/g, " ").trim();
-        if (seen.has(key)) { used.add(j); dropped++; return; }
+        if (key && seen.has(key)) { used.add(j); dropped++; return; }   // picture-only pages (no text) are never duplicates
         seen.add(key); put(j);
       });
     pages.forEach((q, j) => { if ((q.type === "open1" || q.type === "open2") && q.bl === pg.bl) put(j); });
