@@ -183,7 +183,9 @@ for path in SRCS:
         # an ATTACHED sheet saved as a picture (Attached.html SAVE PDF, "Attached HASLS21261200433.pdf") has no text:
         # its B/L no. is only in the file name (user, 2026-12-11)
         fm = RE_BL.search(os.path.basename(path).upper())
-        bl = m.group() if m else fm.group() if fm else last_bl   # คำร้อง (page 2) has no B/L: it belongs to the form before it
+        # B/L: in the page -> else the page before it in the same file (คำร้อง page 2, page 2 of a long ATTACHED)
+        # -> else the file name (picture-only first page) -> else the page before it
+        bl = m.group() if m else last_bl if pi > 0 else fm.group() if fm else last_bl
         last_bl = bl
         info.append({"kind": kind, "bl": bl, "text": text, "file": os.path.basename(path), "own_bl": bool(m),
                      "lines": lines_of(pg, [c for c in covers if c["pi"] == pi])})
