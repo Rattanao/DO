@@ -418,8 +418,8 @@ report = [report[i] for i in order]
 
 def print_order(pages):
     """x2 for printing. A B/L = its page plus its ATTACHED RIDER / ATTACHED / ใบเปิดตู้ pages.
-    CY: each B/L twice in a row (1,1,2,2). CFS: each master B/L's set of house B/Ls
-    twice as separate sets (A,B,C,A,B,C)."""
+    Single B/L: twice in a row (1,1,2,2). Split D/Os (master + house B/Ls ...A, ...B), CFS or CY: the whole
+    set twice as separate sets (M,A,B,M,A,B) (CY too: user, 2026-12-11, do_adidas.pdf)."""
     bls = []
     for i, (attached, cfs, master) in enumerate(pages):
         if attached and bls: bls[-1][2].append(i)
@@ -427,10 +427,8 @@ def print_order(pages):
     order, k = [], 0
     while k < len(bls):
         cfs, master, idx = bls[k]
-        if not cfs:
-            order += idx + idx; k += 1; continue
         group = []
-        while k < len(bls) and bls[k][0] and bls[k][1] == master:
+        while k < len(bls) and bls[k][1] == master:
             group += bls[k][2]; k += 1
         order += group + group
     return order

@@ -115,8 +115,8 @@ only** (the DG line is not underlined). Pages that already carry a typed annotat
    `python` may resolve to the Microsoft Store alias; if it says "Python was not found", use
    `%LOCALAPPDATA%\Python\bin\python.exe` (Git Bash: `$LOCALAPPDATA/Python/bin/python.exe`).
    Print x2 order (DO-DEM-PRINT x 2.pdf): a B/L = its page + its ATTACHED RIDER / ATTACHED / ใบเปิดตู้
-   pages. CY: each B/L twice in a row (1,1,2,2). CFS: each master B/L's set of house B/Ls twice as separate
-   sets (A,B,C,A,B,C).
+   pages. Single B/L: twice in a row (1,1,2,2). Split D/Os (master + house B/Ls ...A, ...B), CFS **or CY**:
+   the whole set twice as separate sets (A,B,C,A,B,C) (user, 2026-12-11).
 3. Render two or three pages of `output/DO-DEM.pdf` (one normal, one DG, one reefer) and look at
    them before reporting.
 4. Report in Thai: pages per type with their dates, the merge order, and the ใบเปิดตู้ check table; flag any
