@@ -310,7 +310,15 @@ for page in doc:
     # reefer = reefer container size (20RF / 40RH / R40H ...) AND TEMP, always both (user, 2026-12-11).
     # Reefer size without TEMP -> the D/O is wrong: warn, no power-charge line. TEMP without a reefer size
     # (e.g. 40HC "HIGH TEMP. TYPE" goods) -> simply not reefer, no warning (user, 2026-12-11).
-    rsize = re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
+    # The size is read in the Container No. column first = the word right before each container no.
+    # (20' / 40H / 20RF / R40H GCXU6010760), user 2026-12-11; whole-text pattern only when the column has no size
+    sizes = []
+    for k in range(page.number, j):
+        ws = doc[k].get_text("words")
+        sizes += [ws[i - 1][4] for i, w in enumerate(ws) if i and re.fullmatch(r"[A-Z]{4}\d{7}", w[4])
+                  and abs(ws[i - 1][3] - w[3]) < 2 and 0 < w[0] - ws[i - 1][2] < 25 and re.fullmatch(r"R?\d\d[A-Z0-9']*", ws[i - 1][4])]
+    rcode = next((x for x in sizes if re.fullmatch(r"R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*", x)), None)
+    rsize = (re.search(re.escape(rcode), rcode) if rcode else None) if sizes else re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
     # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
     rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full)
     reefer = bool(rsize and rtemp)
