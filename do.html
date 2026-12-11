@@ -193,7 +193,21 @@ const RE_REEFER = /\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b/;
 // container size: read it in the Container No. column first = the word right before each container no.
 // (20' / 40H / 20RF / R40H GCXU6010760), user 2026-12-11; whole-text RE_REEFER only when the column has no size
 const RE_SIZE = /^R?\d\d[A-Z0-9']*$/, RE_RCODE = /^(R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*)$/;
-const colSizes = pgs => pgs.flatMap(pg => pg.lines.flatMap(l => [...l.str.matchAll(/(\S+) [A-Z]{4}\d{7}\b/g)].map(m => m[1]))).filter(x => RE_SIZE.test(x));
+function colSizes(pgs) {
+  const out = [];
+  for (const pg of pgs) for (const c of pg.items) {
+    const str = clean(c.str), x = c.transform[4], y = c.transform[5];
+    for (const m of str.matchAll(/(?:(\S+)\s+)?\b[A-Z]{4}\d{7}\b/g)) {
+      if (m[1]) { out.push(m[1]); continue; }
+      if (str.slice(0, m.index).trim()) continue;
+      // size in its own text item just left of the container no. (pdf.js gives "40H" and "GCXU6010760" apart)
+      const left = pg.items.filter(i => i !== c && Math.abs(i.transform[5] - y) < 2 && x - (i.transform[4] + i.width) > -1 && x - (i.transform[4] + i.width) < 25)
+        .sort((a, b) => b.transform[4] - a.transform[4])[0];
+      if (left) out.push(clean(left.str).trim().split(/\s+/).pop());
+    }
+  }
+  return out.filter(x => RE_SIZE.test(x));
+}
 const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
 const RE_TANK = /ISO\s*TANK|\b\d\dTK\b/;
 const RE_STATUS = /\b(CY|CFS)\s*\/\s*(CY|CFS)\b/;
