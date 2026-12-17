@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17d</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17e</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -208,7 +208,7 @@ function colSizes(pgs) {
   }
   return out.filter(x => RE_SIZE.test(x));
 }
-const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
+const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/i;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
 const RE_TANK = /ISO\s*TANK|\b\d\dTK\b/;
 const RE_STATUS = /\b(CY|CFS)\s*\/\s*(CY|CFS)\b/;
 const KINDS = { "GENERAL": "DDEBF7", "DG": "FFE0B2", "FR": "FFE0B2", "DG+FR": "FFE0B2", "REEFER": "C8E6C9", "REEFER+DG": "E1BEE7", "ISO TANK+DG": "FFCDD2", "ATTACHED RIDER": "BBDEFB", "ATTACHED SHEET": "D1C4E9", "OPENING FORM": "FFF59D", "REMOVAL REQUEST": "FFF59D", "SKIPPED": "E0E0E0" };

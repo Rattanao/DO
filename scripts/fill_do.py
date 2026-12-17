@@ -342,7 +342,7 @@ for page in doc:
     rcode = next((x for x in sizes if re.fullmatch(r"R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*", x)), None)
     rsize = (re.search(re.escape(rcode), rcode) if rcode else None) if sizes else re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
     # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
-    rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full)
+    rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full, re.I)   # "Temp 15.0" too (user, 2026-12-17)
     reefer = bool(rsize and rtemp)
     # FLAT RACK: size 20FR / 40FR / FR under Container No. = special container: SPECIAL CONTAINER with FR ticked
     # (user, 2026-12-17, do_fr.pdf)
