@@ -33,9 +33,16 @@
   @media (max-width: 820px) { .inputs { grid-template-columns: 1fr; } .inputs .wide { grid-column: auto; } }
   .inputs > div { min-width: 0; }
   label.t small { font-weight: 400; color: var(--muted); }
-  input[type=date] { width: 100%; font: inherit; font-size: 16px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
-  td input[type=date] { width: auto; font-size: 14px; padding: 4px 6px; }
-  td.bad input[type=date] { border-color: #fff; }
+  /* dd/mm/yyyy date boxes (see the script at the end) */
+  .dmy { position: relative; display: flex; align-items: center; gap: 4px; width: 100%; }
+  td .dmy { display: inline-flex; width: auto; }
+  .dmy input.dmy-real { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; padding: 0; border: 0; }
+  .dmy-cal { border: 1px solid var(--line); background: #fff; border-radius: 8px; cursor: pointer; font-size: 16px; padding: 6px 8px; line-height: 1; }
+  td .dmy-cal { font-size: 13px; padding: 3px 5px; }
+  .dmy input.bad-date { border-color: #c62828; color: #c62828; }
+  input[type=date], .dmy input[type=text] { flex: 1; min-width: 0; width: 100%; font: inherit; font-size: 16px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; }
+  td input[type=date], td .dmy input[type=text] { width: 7.5em; flex: none; font-size: 14px; padding: 4px 6px; }
+  td.bad input[type=date], td.bad .dmy input[type=text] { border-color: #fff; }
   label.t { display: block; font-weight: 600; color: var(--navy); margin-bottom: 6px; }
   .drop { border: 2px dashed #9aa8c3; border-radius: 8px; padding: 14px; text-align: center; cursor: pointer; background: #fafbfd; transition: .15s; }
   .drop.over { background: var(--navy-soft); border-color: var(--navy); }
@@ -1172,7 +1179,7 @@ $("chips").onclick = e => {
   const k = e.target.closest(".chip")?.dataset.k; if (!k) return;
   hidden.has(k) ? hidden.delete(k) : hidden.add(k); render();
 };
-$("tbody").onclick = e => { const tr = e.target.closest("tr"); if (tr && e.target.tagName !== "INPUT") preview(+tr.dataset.p); };
+$("tbody").onclick = e => { const tr = e.target.closest("tr"); if (tr && !/^(INPUT|BUTTON)$/.test(e.target.tagName)) preview(+tr.dataset.p); };
 // new job = empty form: the browser must not bring back dates from the last visit (reload / back button)
 // step 1 → step 2: the CHECK DEM page keeps its latest result in localStorage "doCheckDem" until its "Clear files".
 // Every time this page opens (or the result changes in another tab) that result is put in as the CHECK DEM file,
@@ -1199,6 +1206,49 @@ addEventListener("storage", e => {
     $("msg").textContent = "CHECK DEM was cleared on step ①";
   }
 });
+</script>
+<script>
+// Dates always shown and typed as dd/mm/yyyy (วัน/เดือน/ปี), whatever the browser language (user, 2026-12-17).
+// The real <input type=date> stays in the page, hidden, so the page code still reads yyyy-mm-dd from .value;
+// the calendar button opens its picker.
+(() => {
+  const P = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value");
+  const show = v => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(v || ""); return m ? `${m[3]}/${m[2]}/${m[1]}` : ""; };
+  const parse = s => {
+    const m = /^\s*(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})\s*$/.exec(s); if (!m) return null;
+    const d = new Date(Date.UTC(+m[3], +m[2] - 1, +m[1]));
+    return d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 ? d.toISOString().slice(0, 10) : null;
+  };
+  function dmy(inp) {
+    if (inp.dataset.dmy) return; inp.dataset.dmy = "1";
+    const box = document.createElement("span"), txt = document.createElement("input"), btn = document.createElement("button");
+    box.className = "dmy"; txt.type = "text"; txt.placeholder = "dd/mm/yyyy"; txt.inputMode = "numeric"; txt.maxLength = 10;
+    txt.autocomplete = "off"; txt.title = inp.title || "dd/mm/yyyy";
+    btn.type = "button"; btn.className = "dmy-cal"; btn.title = "Calendar"; btn.innerHTML = "&#128197;";
+    inp.parentNode.insertBefore(box, inp); box.append(txt, btn, inp); inp.classList.add("dmy-real"); inp.tabIndex = -1;
+    if (inp.id) { const l = document.querySelector(`label[for="${inp.id}"]`); if (l) l.addEventListener("click", e => { e.preventDefault(); txt.focus(); }); }
+    Object.defineProperty(inp, "value", { configurable: true, get() { return P.get.call(this); },
+      set(v) { P.set.call(this, v); if (document.activeElement !== txt) txt.value = show(P.get.call(this)); } });
+    txt.value = show(P.get.call(inp));
+    const fire = () => { inp.dispatchEvent(new Event("input", { bubbles: true })); inp.dispatchEvent(new Event("change", { bubbles: true })); };
+    txt.addEventListener("input", e => {
+      if (e.inputType && e.inputType.startsWith("insert") && /^[\d\/]*$/.test(txt.value) && !txt.value.includes("/")) {
+        const d = txt.value.slice(0, 8);   // 19122026 -> 19/12/2026 while typing
+        txt.value = d.length > 4 ? `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}` : d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
+      }
+      const iso = txt.value.trim() ? parse(txt.value) : "";
+      txt.classList.toggle("bad-date", iso === null && txt.value.length >= 10);
+      if (iso !== null && iso !== P.get.call(inp)) { P.set.call(inp, iso); fire(); }
+    });
+    txt.addEventListener("blur", () => { if (parse(txt.value) || !txt.value.trim()) txt.value = show(P.get.call(inp)); });
+    inp.addEventListener("change", () => { if (document.activeElement !== txt) txt.value = show(P.get.call(inp)); });
+    btn.addEventListener("click", () => { try { inp.showPicker(); } catch { inp.focus(); } });
+  }
+  const scan = n => n.querySelectorAll && n.querySelectorAll('input[type="date"]').forEach(dmy);
+  scan(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => n.nodeType === 1 && (n.matches('input[type="date"]') ? dmy(n) : scan(n)))))
+    .observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
