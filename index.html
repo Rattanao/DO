@@ -40,6 +40,14 @@
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .rules { font-size: 14px; color: var(--muted); margin: 12px 0 0; line-height: 1.6; }
   .rules code { background: var(--navy-soft); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .guide { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; }
+  .guide > summary { padding: 10px 14px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .guide details { border-top: 1px solid var(--line); }
+  .guide details > summary { padding: 9px 14px 9px 26px; cursor: pointer; font-weight: 600; color: var(--text); }
+  .guide details[open] > summary { background: var(--navy-soft); color: var(--navy); }
+  .guide ul { margin: 6px 0 10px; padding: 0 16px 0 46px; line-height: 1.7; color: var(--text); }
+  .guide code { background: var(--navy-soft); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .guide .hint { margin: 0; padding: 9px 14px; border-top: 1px solid var(--line); color: var(--red); font-weight: 600; }
   .msg { color: var(--red); font-weight: 600; margin-top: 10px; }
   .info { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
   .info div { padding: 8px 14px; border-right: 1px solid var(--line); }
@@ -91,13 +99,19 @@
       </div>
       <div class="btns"><button id="run" disabled>Calculate</button><button id="clearDem" class="ghost" disabled>Clear files</button></div>
     </div>
-    <p class="rules">
-      <b>TOTAL</b> = first number + first number after Add (<code>7/5 Add 7/9</code> = 14); with <code>REQ</code> only the first number counts (<code>REQ 3/3 Add 7/4</code> = 3) ·
-      <b>DEM.</b> = ATA + TOTAL ·
-      <b>REC.</b> = ATA + 3 days, only on rows with <code>TOS</code> or a reefer TPSZ<br>
-      The result goes to step ② DO by itself once calculated.<br>
-      Files are processed in your browser only — nothing is uploaded.
-    </p>
+    <details class="guide">
+      <summary>📖 คู่มือ / กฎการตรวจ (กดเพื่อเปิด)</summary>
+      <details><summary>1. How the dates are counted</summary><ul>
+        <li><b>TOTAL</b> = first number + first number after Add (<code>7/5 Add 7/9</code> = 14)</li>
+        <li>With <code>REQ</code> only the first number counts (<code>REQ 3/3 Add 7/4</code> = 3)</li>
+        <li><b>DEM.</b> = ATA + TOTAL</li>
+        <li><b>REC.</b> = ATA + 3 days, only on rows with <code>TOS</code> or a reefer TPSZ</li>
+      </ul></details>
+      <details><summary>2. After calculating</summary><ul>
+        <li>The result goes to step ② DO by itself once calculated.</li>
+      </ul></details>
+      <p class="hint">Files are processed in your browser only — nothing is uploaded.</p>
+    </details>
     <div class="msg" id="msg"></div>
   </section>
 
