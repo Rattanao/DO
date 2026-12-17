@@ -131,7 +131,7 @@
     </div>
     <p class="rules">
       <b>Every D/O</b>: DEM start date ·
-      <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER ·
+      <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER · <b>FLAT RACK</b> (<code>20FR</code> / <code>40FR</code> under Container No.): SPECIAL CONTAINER with FR ticked ·
       <b>Reefer</b> (size under <b>Container No.</b> <code>20RF</code> / <code>40RH</code> / <code>R40H</code> <b>and</b> <code>TEMP</code>; reefer size without TEMP = red warning, no power date): adds the power-charge start date ·
       <b>ISO TANK + DG</b>: SPECIAL CONTAINER only ·
       <b>CFS split</b> (master B/L + A, B, C…): no DEM · <b>Single CFS</b>: same as CY ·
@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-11f</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17a</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -192,7 +192,7 @@ const RE_DG = /\bUN\s*(NO\.?)?\s*:?\s*\d{4}\b|\bCL(ASS)?\s*:?\s*(1\.[1-6]|2\.[1-
 const RE_REEFER = /\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b/;
 // container size: read it in the Container No. column first = the word right before each container no.
 // (20' / 40H / 20RF / R40H GCXU6010760), user 2026-12-11; whole-text RE_REEFER only when the column has no size
-const RE_SIZE = /^R?\d\d[A-Z0-9']*$/, RE_RCODE = /^(R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*)$/;
+const RE_SIZE = /^(R?\d\d[A-Z0-9']*|FR\w*)$/, RE_FR = /^(\d\dFR\w*|FR\w*)$/, RE_RCODE = /^(R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*)$/;
 function colSizes(pgs) {
   const out = [];
   for (const pg of pgs) for (const c of pg.items) {
@@ -211,11 +211,13 @@ function colSizes(pgs) {
 const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
 const RE_TANK = /ISO\s*TANK|\b\d\dTK\b/;
 const RE_STATUS = /\b(CY|CFS)\s*\/\s*(CY|CFS)\b/;
-const KINDS = { "GENERAL": "DDEBF7", "DG": "FFE0B2", "REEFER": "C8E6C9", "REEFER+DG": "E1BEE7", "ISO TANK+DG": "FFCDD2", "ATTACHED RIDER": "BBDEFB", "ATTACHED SHEET": "D1C4E9", "OPENING FORM": "FFF59D", "REMOVAL REQUEST": "FFF59D", "SKIPPED": "E0E0E0" };
+const KINDS = { "GENERAL": "DDEBF7", "DG": "FFE0B2", "FR": "FFE0B2", "DG+FR": "FFE0B2", "REEFER": "C8E6C9", "REEFER+DG": "E1BEE7", "ISO TANK+DG": "FFCDD2", "ATTACHED RIDER": "BBDEFB", "ATTACHED SHEET": "D1C4E9", "OPENING FORM": "FFF59D", "REMOVAL REQUEST": "FFF59D", "SKIPPED": "E0E0E0" };
 const MARK = "DO-DEM-FILLED";         // invisible text on every page we fill (same as scripts/fill_do.py)
 const DONE = /DO-DEM-FILLED|CERTIFIED\s*TRUE\s*&\s*CORRECT\s*COPY|เริ่มเก็บค่า/;   // marker, or the old stamp / note in older outputs
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const SPECIAL = [[["SPECIAL CONTAINER", false]], [[".......DG..........OP..........FR", false]]];
+// FLAT RACK (20FR / 40FR under Container No.): same note with a tick over the dots before FR (user, 2026-12-17)
+const SPECIAL_FR = [[["SPECIAL CONTAINER", false]], [[".......DG..........OP...", false], [".......", false, "tick"], ["FR", false]]];
 const $ = id => document.getElementById(id);
 let pdfFiles = [], xlsFile = null;    // {name, bytes}
 let report = null;                    // {rows, ata, out, name}
@@ -348,9 +350,13 @@ function noteImage(lines, size, fam) {
   const c = cv.getContext("2d"); c.font = font; c.fillStyle = "#000"; c.textBaseline = "alphabetic";
   lines.forEach((l, i) => {
     let x = 0; const y = (.9 * size + i * lineH) * SCALE;
-    for (const [text, underline] of l) {
+    for (const [text, underline, mark] of l) {
       const tw = c.measureText(text).width;
       c.fillText(text, x, y);
+      if (mark === "tick") {   // check mark over this run of dots
+        const s = size * SCALE; c.save(); c.lineWidth = .11 * s; c.lineCap = c.lineJoin = "round"; c.beginPath();
+        c.moveTo(x + .35 * tw, y - .3 * s); c.lineTo(x + .6 * tw, y - .02 * s); c.lineTo(x + tw, y - .72 * s); c.stroke(); c.restore();
+      }
       if (underline) c.fillRect(x, y + .13 * size * SCALE, tw, .05 * size * SCALE);
       x += tw;
     }
@@ -551,17 +557,19 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     const rCode = sizes.find(x => RE_RCODE.test(x));
     const rSize = sizes.length ? (rCode ? [rCode] : null) : full.match(RE_REEFER);
     const reefer = !!(rSize && rTemp);
+    const fr = sizes.length ? sizes.some(x => RE_FR.test(x)) : /\b(20|40|45)FR\b/.test(full);   // FLAT RACK = special container
+    const SP = fr ? SPECIAL_FR : SPECIAL;
     const reeferWarn = rSize && !rTemp ? `⛔ reefer size ${rSize[0]} but no TEMP — no power-charge date typed, check the D/O` : "";
     const demLine = dem && !noDem ? [[["เริ่มเก็บค่า DEM. วันที่.  ", false], [fmt(dem) + " ", true]]] : null;
     let kind, parts, rec = null;
-    if (tank && dg) { kind = "ISO TANK+DG"; parts = [[700, SPECIAL]]; }
+    if (tank && dg) { kind = "ISO TANK+DG"; parts = [[700, SP]]; }
     else if (reefer) {
       rec = o.rec || row.rec || dates.rec || (ata ? addDays(ata, REEFER_POWER_DAYS) : null);
       const recLine = rec ? [[["เริ่มเก็บค่าไฟวันที่  ", false], [" " + fmt(rec) + " ", true]]] : null;
       kind = "REEFER"; parts = [[704, recLine], [740, demLine]];
-      if (dg) { kind = "REEFER+DG"; parts = [[684, SPECIAL], ...parts.map(([y, l]) => [y + 20, l])]; }
+      if (dg) { kind = "REEFER+DG"; parts = [[684, SP], ...parts.map(([y, l]) => [y + 20, l])]; }
     }
-    else if (dg) { kind = "DG"; parts = [[690, SPECIAL], [760, demLine]]; }
+    else if (dg || fr) { kind = dg && fr ? "DG+FR" : dg ? "DG" : "FR"; parts = [[690, SP], [760, demLine]]; }
     else { kind = "GENERAL"; parts = [[728, demLine]]; }
     const page = doc.getPage(n - 1), H = page.getHeight();
     const dups = dupPkgs(pg.lines);

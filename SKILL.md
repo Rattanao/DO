@@ -24,6 +24,8 @@ its B/L No. Columns are found by heading (`REC.`, `DEM.`, `B/L No.`), ATA from t
 1. Every DO: `เริ่มเก็บค่า DEM. วันที่.  <DEM.>`
 2. DG seen (UN no. / CLASS / CL9 in the goods text, **on the D/O page or its ATTACHED RIDER pages**, user 2026-12-04): add above it
    `SPECIAL CONTAINER` / `.......DG..........OP..........FR`
+2b. FLAT RACK: size 20FR / 40FR / FR under Container No. = special container: SPECIAL CONTAINER note with a tick
+   over the dots before FR, then the DEM. line (like DG) (user, 2026-12-17, do_fr.pdf).
 3. Reefer = reefer container size (20RF / 40RF / 40RH / R40H …, read in the Container No. column first: the word right before each container no.; the whole text only when that column has no size) **and** TEMP (the word TEMP, or a set temperature such as "SET AT -18 DEGREES CELSIUS"), always checked together (user, 2026-12-11).
    Reefer size without TEMP = wrong D/O: warning `** เอกสารไม่ครบ … -> ไม่ใส่ค่าไฟ ตรวจ D/O **` (web: red row +
    message), no power-charge line. TEMP without a reefer size (e.g. 40HC "HIGH TEMP. TYPE" goods) = not reefer,

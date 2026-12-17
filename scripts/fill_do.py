@@ -321,12 +321,15 @@ for page in doc:
     for k in range(page.number, j):
         ws = doc[k].get_text("words")
         sizes += [ws[i - 1][4] for i, w in enumerate(ws) if i and re.fullmatch(r"[A-Z]{4}\d{7}", w[4])
-                  and abs(ws[i - 1][3] - w[3]) < 2 and 0 < w[0] - ws[i - 1][2] < 25 and re.fullmatch(r"R?\d\d[A-Z0-9']*", ws[i - 1][4])]
+                  and abs(ws[i - 1][3] - w[3]) < 2 and 0 < w[0] - ws[i - 1][2] < 25 and re.fullmatch(r"R?\d\d[A-Z0-9']*|FR\w*", ws[i - 1][4])]
     rcode = next((x for x in sizes if re.fullmatch(r"R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*", x)), None)
     rsize = (re.search(re.escape(rcode), rcode) if rcode else None) if sizes else re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
     # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
     rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full)
     reefer = bool(rsize and rtemp)
+    # FLAT RACK: size 20FR / 40FR / FR under Container No. = special container: SPECIAL CONTAINER with FR ticked
+    # (user, 2026-12-17, do_fr.pdf)
+    fr = any(re.fullmatch(r"\d\dFR\w*|FR\w*", x) for x in sizes) if sizes else bool(re.search(r"\b(20|40|45)FR\b", full))
     rwarn = f"  ** เอกสารไม่ครบ: มีขนาดตู้เย็น {rsize.group()} แต่ไม่มี TEMP -> ไม่ใส่ค่าไฟ ตรวจ D/O **" if rsize and not rtemp else ""
     if rwarn: RWARN[bl] = rwarn.strip(" *")
     tank = bool(re.search(r"ISO\s*TANK|\b\d\dTK\b", full))
@@ -343,8 +346,8 @@ for page in doc:
         kind = "REEFER"
         parts = [(704, f"<p>เริ่มเก็บค่าไฟวันที่ &nbsp;<u>&nbsp;{fmt(rec)}&nbsp;</u></p>" if rec else ""), (740, dem_p)]
         if dg: kind, parts = "REEFER+DG", [(684, SPECIAL)] + [(y + 20, h) for y, h in parts]
-    elif dg:
-        kind, parts = "DG", [(690, SPECIAL), (760, dem_p)]
+    elif dg or fr:
+        kind, parts = "DG+FR" if dg and fr else "DG" if dg else "FR", [(690, SPECIAL), (760, dem_p)]
     else:
         kind, parts = "ทั่วไป", [(728, dem_p)]
     if no_dem:
@@ -366,7 +369,14 @@ for page in doc:
     box += parts_mark(page, p["lines"], page.number)
     for y, html in parts:
         if html:
-            page.insert_htmlbox(pymupdf.Rect(45, y, 300, y + 45), html, css=CSS, archive=arch, scale_low=1)
+            rect = pymupdf.Rect(45, y, 300, y + 45)
+            page.insert_htmlbox(rect, html, css=CSS, archive=arch, scale_low=1)
+            if fr and html == SPECIAL:   # tick over the dots right before FR
+                f = [r for r in page.search_for("FR", clip=rect)]
+                if f:
+                    r = f[-1]; h = r.height
+                    page.draw_polyline([(r.x0 - 0.95 * h, r.y1 - 0.42 * h), (r.x0 - 0.62 * h, r.y1 - 0.15 * h), (r.x0 - 0.05 * h, r.y0 + 0.12 * h)],
+                                       color=(0, 0, 0), width=max(1.2, 0.11 * h))
     report.append([page.number, bl, kind + " | " + " / ".join(re.sub(r"<[^>]+>|&nbsp;", " ", h).strip() for _, h in parts if h) + box + cut])
 
 # ---------- merge order: per D/O B/L -> D/O (+ rider) -> ATTACHED -> ใบเปิดตู้ / คำร้อง ----------
