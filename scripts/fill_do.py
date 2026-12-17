@@ -393,7 +393,7 @@ for page in doc:
                 f = page.search_for(word, clip=rect) if on and html == SPECIAL else []
                 if f:
                     r = f[-1]; h = r.height
-                    draw_tick(page, r.x0 - 0.92 * h, r.y0 + 0.1 * h, 0.88 * h, 0.78 * h)
+                    draw_tick(page, r.x0 - 1.08 * h, r.y0 - 0.03 * h, 1.05 * h, 0.93 * h)
     report.append([page.number, bl, kind + " | " + " / ".join(re.sub(r"<[^>]+>|&nbsp;", " ", h).strip() for _, h in parts if h) + box + cut])
 
 # ---------- merge order: per D/O B/L -> D/O (+ rider) -> ATTACHED -> ใบเปิดตู้ / คำร้อง ----------

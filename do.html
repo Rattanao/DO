@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17c</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17d</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -358,7 +358,7 @@ function noteImage(lines, size, fam) {
       const tw = c.measureText(text).width;
       c.fillText(text, x, y);
       if (mark === "tick") {   // smooth check mark over this run of dots, ending at the next word (same shape as the script)
-        const s = size * SCALE, bw = .95 * s, bh = .84 * s, x0 = x + tw - bw - .04 * s, y0 = y - .78 * s, P = p => [x0 + p[0] * bw, y0 + p[1] * bh];
+        const s = size * SCALE, bw = 1.13 * s, bh = 1.0 * s, x0 = x + tw - bw - .04 * s, y0 = y - .93 * s, P = p => [x0 + p[0] * bw, y0 + p[1] * bh];
         c.beginPath(); c.moveTo(...P(TICK[0]));
         for (const [q, e] of TICK.slice(1)) q ? c.quadraticCurveTo(...P(q), ...P(e)) : c.lineTo(...P(e));
         c.closePath(); c.fill();
