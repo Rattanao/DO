@@ -122,6 +122,9 @@ only** (the DG line is not underlined). Pages that already carry a typed annotat
    `%LOCALAPPDATA%\Python\bin\python.exe` (Git Bash: `$LOCALAPPDATA/Python/bin/python.exe`).
    An ATTACHED sheet saved as a picture (no text, e.g. Attached.html SAVE PDF "Attached HASLS21261200433.pdf") takes its
    B/L no. from the file name; picture-only pages are never dropped as duplicates (user, 2026-12-11).
+   ใบเปิด forms are recognised by layout, not terminal name: "HEUNG A LINE ... C/O HEUNG A LINE" = terminal form (UTCT,
+   Unithai ...), a page starting with the B/L no. or saying DEPOT = DEPOT form; order after the ATTACHED sheets: terminal form
+   with B/L -> without B/L -> DEPOT. The DEM file may be any *DEM*.xlsx (CHECK DEM.xlsx, DJCF DEM.xlsx) (user, 2026-12-17).
    Print x2 order (DO-DEM-PRINT x 2.pdf): a B/L = its page + its ATTACHED RIDER / ATTACHED / ใบเปิดตู้
    pages. Single B/L: twice in a row (1,1,2,2). Split D/Os (master + house B/Ls ...A, ...B), CFS **or CY**:
    the whole set twice as separate sets (A,B,C,A,B,C) (user, 2026-12-11).

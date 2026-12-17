@@ -11,7 +11,7 @@ BASE = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else ".")
 SRCS = sorted(glob.glob(os.path.join(BASE, "input", "*.pdf")))
 if not SRCS:
     raise SystemExit("ไม่พบไฟล์ .pdf ใน input")
-XLS = next((h for d in ("input", "output") for h in sorted(glob.glob(os.path.join(BASE, d, "CHECK DEM*.xlsx")))), None)
+XLS = next((h for d in ("input", "output") for h in sorted(glob.glob(os.path.join(BASE, d, "*DEM*.xlsx")))), None)   # "CHECK DEM.xlsx", "DJCF DEM.xlsx" ...
 OUT = os.path.join(BASE, "output", "DO-DEM.pdf")
 OUT_PRINT = os.path.join(BASE, "output", "DO-DEM-PRINT x 2.pdf")
 
@@ -342,7 +342,7 @@ for page in doc:
     rcode = next((x for x in sizes if re.fullmatch(r"R(20|40|45)[A-Z0-9]*|(20|22|40|42|45)R[A-Z0-9]*", x)), None)
     rsize = (re.search(re.escape(rcode), rcode) if rcode else None) if sizes else re.search(r"\b(20|40|45)R[FH]\w*|\bR(20|40|45)[FH]\b", full)
     # TEMP = the word TEMP or a set temperature ("SET AT -18 DEGREES CELSIUS", "+5'C")
-    rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))", full, re.I)   # "Temp 15.0" too (user, 2026-12-17)
+    rtemp = re.search(r"\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CEL[CS]IUS))", full, re.I)   # "Temp 15.0" too (user, 2026-12-17)
     reefer = bool(rsize and rtemp)
     # FLAT RACK: size 20FR / 40FR / FR under Container No. = special container: SPECIAL CONTAINER with FR ticked
     # (user, 2026-12-17, do_fr.pdf)
@@ -441,10 +441,13 @@ def put_set(i):
     sheets = [k for k, q in enumerate(info) if q["kind"] == "sheet" and q["bl"] == p["bl"]]
     # The ATTACHED sheets themselves (description / shipping marks) always come first, then the ใบเปิด sheets
     # (user, 2026-12-04): UTCT form with the B/L no. -> UTCT form without it -> DEPOT. Not by file order.
+    # ใบเปิด forms: the terminal form "HEUNG A LINE ... C/O HEUNG A LINE" (UTCT, Unithai ...) and the DEPOT form
+    # (DEPOT, or the page starts with the B/L no.) (user, 2026-12-17: Unithai forms)
     def rank(k):
         t = info[k]["text"]
-        if re.search(r"DEPOT", t): return 3
-        if re.search(r"\bUTCT\b", t) and not re.search(r"ATTACHED", t): return 1 if info[k]["own_bl"] else 2
+        if re.search(r"ATTACHED", t): return 0
+        if re.search(r"DEPOT", t) or re.match(r"\s*HASL\w+\s*\n", t): return 3
+        if re.search(r"C/O\s+HEUNG\s*A\s+LINE|\bUTCT\b", t): return 1 if info[k]["own_bl"] else 2
         return 0
     for k in sorted(sheets, key=lambda k: (rank(k), k)):
         key = re.sub(r"\s+", " ", info[k]["text"]).strip()

@@ -203,7 +203,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17f</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17g</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -237,7 +237,7 @@ function colSizes(pgs) {
   }
   return out.filter(x => RE_SIZE.test(x));
 }
-const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CELSIUS))/i;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
+const RE_TEMP = /\bTEMP(ERATURE)?\b.{0,25}|[-+]?\d+(\.\d+)?\s*(°\s*C|'\s*C\b|DEG(REE)?S?\s*(C\b|CEL[CS]IUS))/i;   // the word TEMP or a set temperature (SET AT -18 DEGREES CELSIUS)
 const RE_TANK = /ISO\s*TANK|\b\d\dTK\b/;
 const RE_STATUS = /\b(CY|CFS)\s*\/\s*(CY|CFS)\b/;
 const KINDS = { "GENERAL": "DDEBF7", "DG": "FFE0B2", "FR": "FFE0B2", "DG+FR": "FFE0B2", "REEFER": "C8E6C9", "REEFER+DG": "E1BEE7", "ISO TANK+DG": "FFCDD2", "ATTACHED RIDER": "BBDEFB", "ATTACHED SHEET": "D1C4E9", "OPENING FORM": "FFF59D", "REMOVAL REQUEST": "FFF59D", "SKIPPED": "E0E0E0" };
@@ -673,7 +673,10 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     // the sheet with the B/L no. (UTCT form) -> the sheet without a B/L no. -> the DEPOT sheet
     // the ATTACHED sheets themselves (description / shipping marks) always first, then the ใบเปิด sheets
     // (user, 2026-12-04): UTCT form with the B/L no. -> UTCT form without it -> DEPOT. Not by file order.
-    const rank = q => /DEPOT/.test(q.text) ? 3 : /\bUTCT\b/.test(q.text) && !/ATTACHED/.test(q.text) ? (q.ownBl ? 1 : 2) : 0, seen = new Set();
+    // ใบเปิด forms: the terminal form "HEUNG A LINE ... C/O HEUNG A LINE" (UTCT, Unithai ...) and the DEPOT form
+    // (DEPOT, or the page starts with the B/L no.) (user, 2026-12-17: Unithai forms)
+    const rank = q => /ATTACHED/.test(q.text) ? 0 : /DEPOT/.test(q.text) || /^\s*HASL\w+\s*\n/.test(q.text) ? 3
+      : /C\/O\s+HEUNG\s*A\s+LINE|\bUTCT\b/.test(q.text) ? (q.ownBl ? 1 : 2) : 0, seen = new Set();
     pages.map((q, j) => j).filter(j => pages[j].type === "sheet" && pages[j].bl === pg.bl)
       .sort((a, b) => rank(pages[a]) - rank(pages[b]) || a - b)
       .forEach(j => {
