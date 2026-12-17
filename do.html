@@ -47,6 +47,16 @@
   .btns { display: flex; gap: 8px; flex-wrap: wrap; }
   .rules { font-size: 14px; color: var(--muted); margin: 12px 0 0; line-height: 1.6; }
   .rules code { background: var(--navy-soft); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .guide { margin-top: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-size: 14px; }
+  .guide > summary { padding: 10px 14px; font-weight: 700; color: var(--navy); cursor: pointer; }
+  .guide details { border-top: 1px solid var(--line); }
+  .guide details > summary { padding: 9px 14px 9px 26px; cursor: pointer; font-weight: 600; color: var(--text); }
+  .guide details[open] > summary { background: var(--navy-soft); color: var(--navy); }
+  .guide ul { margin: 6px 0 10px; padding: 0 16px 0 46px; line-height: 1.7; color: var(--text); }
+  .guide code { background: var(--navy-soft); color: var(--navy); padding: 1px 6px; border-radius: 4px; }
+  .guide .hint { margin: 0; padding: 9px 14px; border-top: 1px solid var(--line); color: var(--red); font-weight: 600; }
+  .sw { padding: 0 6px; border-radius: 4px; font-weight: 600; }
+  .sw.red { background: #fdd7d7; color: #b00000; }
   .msg { color: var(--red); font-weight: 600; margin-top: 10px; }
   .info { display: flex; flex-wrap: wrap; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
   .info div { padding: 8px 14px; border-right: 1px solid var(--line); }
@@ -129,21 +139,33 @@
         <button id="clear" class="ghost" disabled>Clear files</button>
       </div>
     </div>
-    <p class="rules">
-      <b>Every D/O</b>: DEM start date ·
-      <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER with DG ticked · <b>FLAT RACK</b> (<code>20FR</code> / <code>40FR</code> under Container No.): SPECIAL CONTAINER with FR ticked ·
-      <b>Reefer</b> (size under <b>Container No.</b> <code>20RF</code> / <code>40RH</code> / <code>R40H</code> <b>and</b> <code>TEMP</code>; reefer size without TEMP = red warning, no power date): adds the power-charge start date ·
-      <b>ISO TANK + DG</b>: SPECIAL CONTAINER only ·
-      <b>CFS split</b> (master B/L + A, B, C…): no DEM · <b>Single CFS</b>: same as CY ·
-      <b>ATTACHED RIDER</b> pages: left as they are<br>
-      <b>Merge</b>: per B/L, DO → ATTACHED → container-opening form / removal request ·
-      <b>Form check</b>: vessel, arrival date (auto-corrected to the D/O), CNTR, CNEE, B/L NO., STATUS (FCL = CY, CFS = devanning, LCL = transport)<br>
-      <b>Print x2</b>: two of each B/L in a row (1,1,2,2) · split D/Os (master + A, B, C…, CFS or CY) two sets (A,B,C,A,B,C)<br>
-      <b>Dates</b>: from CHECK DEM, or type DEM. and/or reefer power above and press <b>Process</b>
-      (used for every B/L without a CHECK DEM date) · change one B/L in the table, then press <b>Process</b> ·
-      reefer power with no date at all = ATA + 3 days<br>
-      Files are processed in your browser only — nothing is uploaded.
-    </p>
+    <details class="guide">
+      <summary>📖 Guide / check rules (click to open)</summary>
+      <details><summary>1. What is typed on each D/O</summary><ul>
+        <li><b>Every D/O</b>: DEM start date</li>
+        <li><b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER with DG ticked</li>
+        <li><b>FLAT RACK</b> (<code>20FR</code> / <code>40FR</code> under Container No.): SPECIAL CONTAINER with FR ticked</li>
+        <li><b>Reefer</b> (size under <b>Container No.</b> <code>20RF</code> / <code>40RH</code> / <code>R40H</code> <b>and</b> <code>TEMP</code>): adds the power-charge start date</li>
+        <li>Reefer size without TEMP = <span class="sw red">red warning</span>, no power date</li>
+        <li><b>ISO TANK + DG</b>: SPECIAL CONTAINER only</li>
+        <li><b>CFS split</b> (master B/L + A, B, C…): no DEM · <b>Single CFS</b>: same as CY</li>
+        <li><b>ATTACHED RIDER</b> pages: left as they are</li>
+      </ul></details>
+      <details><summary>2. Merge and form check</summary><ul>
+        <li><b>Merge</b>: per B/L, DO → ATTACHED → container-opening form / removal request</li>
+        <li><b>Form check</b>: vessel, arrival date (auto-corrected to the D/O), CNTR, CNEE, B/L NO., STATUS (FCL = CY, CFS = devanning, LCL = transport)</li>
+      </ul></details>
+      <details><summary>3. Print x2</summary><ul>
+        <li>Two of each B/L in a row (1,1,2,2)</li>
+        <li>Split D/Os (master + A, B, C…, CFS or CY): two sets (A,B,C,A,B,C)</li>
+      </ul></details>
+      <details><summary>4. Dates</summary><ul>
+        <li>From CHECK DEM, or type DEM. and/or reefer power above and press <b>Process</b> (used for every B/L without a CHECK DEM date)</li>
+        <li>Change one B/L in the table, then press <b>Process</b></li>
+        <li>Reefer power with no date at all = ATA + 3 days</li>
+      </ul></details>
+      <p class="hint">Files are processed in your browser only — nothing is uploaded.</p>
+    </details>
     <div class="msg" id="msg"></div>
   </section>
 
@@ -174,7 +196,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17e</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17f</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
