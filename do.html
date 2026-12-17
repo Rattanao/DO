@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17b</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17c</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -217,6 +217,9 @@ const DONE = /DO-DEM-FILLED|CERTIFIED\s*TRUE\s*&\s*CORRECT\s*COPY|เริ่�
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const SPECIAL = [[["SPECIAL CONTAINER", false]], [[".......DG..........OP..........FR", false]]];
 // tick over the dots before DG (DG cargo) and before FR (FLAT RACK 20FR / 40FR under Container No.) (user, 2026-12-17)
+// smooth, tapered check mark: filled outline in a unit box (x right / y down), start then [control, end] quadratic pieces
+const TICK = [[0.02, 0.56], [[0.10, 0.50], [0.19, 0.59]], [null, [0.38, 0.77]], [[0.60, 0.36], [0.95, 0.03]], [[1.01, -0.01], [0.99, 0.06]],
+              [[0.66, 0.42], [0.45, 0.95]], [[0.40, 1.03], [0.34, 0.95]], [[0.20, 0.78], [0.02, 0.56]]];
 const specialNote = (dg, fr) => [[["SPECIAL CONTAINER", false]],
   [[".......", false, dg ? "tick" : ""], ["DG..........OP...", false], [".......", false, fr ? "tick" : ""], ["FR", false]]];
 const $ = id => document.getElementById(id);
@@ -354,9 +357,11 @@ function noteImage(lines, size, fam) {
     for (const [text, underline, mark] of l) {
       const tw = c.measureText(text).width;
       c.fillText(text, x, y);
-      if (mark === "tick") {   // check mark over this run of dots
-        const s = size * SCALE; c.save(); c.lineWidth = .11 * s; c.lineCap = c.lineJoin = "round"; c.beginPath();
-        c.moveTo(x + .35 * tw, y - .3 * s); c.lineTo(x + .6 * tw, y - .02 * s); c.lineTo(x + tw, y - .72 * s); c.stroke(); c.restore();
+      if (mark === "tick") {   // smooth check mark over this run of dots, ending at the next word (same shape as the script)
+        const s = size * SCALE, bw = .95 * s, bh = .84 * s, x0 = x + tw - bw - .04 * s, y0 = y - .78 * s, P = p => [x0 + p[0] * bw, y0 + p[1] * bh];
+        c.beginPath(); c.moveTo(...P(TICK[0]));
+        for (const [q, e] of TICK.slice(1)) q ? c.quadraticCurveTo(...P(q), ...P(e)) : c.lineTo(...P(e));
+        c.closePath(); c.fill();
       }
       if (underline) c.fillRect(x, y + .13 * size * SCALE, tw, .05 * size * SCALE);
       x += tw;

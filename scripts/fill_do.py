@@ -53,6 +53,23 @@ ANG_FONT = pymupdf.Font(fontbuffer=ANG)
 arch = pymupdf.Archive(); arch.add((ANG, "angsab.ttf"))
 CSS = ("@font-face{font-family:ang;src:url(angsab.ttf);} "
        "p{font-family:ang;font-size:16pt;margin:0;line-height:1.05;} u{text-decoration:underline;}")
+# smooth, tapered check mark (filled outline in a unit box, x right / y down): start, then (control, end)
+# quadratic pieces; None = straight line. Same shape as TICK in do.html (user, 2026-12-17: "สวยและเนียน")
+TICK = [(0.02, 0.56), ((0.10, 0.50), (0.19, 0.59)), (None, (0.38, 0.77)),
+        ((0.60, 0.36), (0.95, 0.03)), ((1.01, -0.01), (0.99, 0.06)),
+        ((0.66, 0.42), (0.45, 0.95)), ((0.40, 1.03), (0.34, 0.95)), ((0.20, 0.78), (0.02, 0.56))]
+def draw_tick(page, x0, y0, w, h):
+    P = lambda p: pymupdf.Point(x0 + p[0] * w, y0 + p[1] * h)
+    sh, cur = page.new_shape(), TICK[0]
+    for c, e in TICK[1:]:
+        if c is None: sh.draw_line(P(cur), P(e))
+        else:
+            c1 = (cur[0] + 2 / 3 * (c[0] - cur[0]), cur[1] + 2 / 3 * (c[1] - cur[1]))
+            c2 = (e[0] + 2 / 3 * (c[0] - e[0]), e[1] + 2 / 3 * (c[1] - e[1]))
+            sh.draw_bezier(P(cur), P(c1), P(c2), P(e))
+        cur = e
+    sh.finish(color=None, fill=(0, 0, 0), closePath=True); sh.commit()
+
 SPECIAL = "<p>SPECIAL CONTAINER</p><p>.......DG..........OP..........FR</p>"
 
 
@@ -376,8 +393,7 @@ for page in doc:
                 f = page.search_for(word, clip=rect) if on and html == SPECIAL else []
                 if f:
                     r = f[-1]; h = r.height
-                    page.draw_polyline([(r.x0 - 0.95 * h, r.y1 - 0.42 * h), (r.x0 - 0.62 * h, r.y1 - 0.15 * h), (r.x0 - 0.05 * h, r.y0 + 0.12 * h)],
-                                       color=(0, 0, 0), width=max(1.2, 0.11 * h))
+                    draw_tick(page, r.x0 - 0.92 * h, r.y0 + 0.1 * h, 0.88 * h, 0.78 * h)
     report.append([page.number, bl, kind + " | " + " / ".join(re.sub(r"<[^>]+>|&nbsp;", " ", h).strip() for _, h in parts if h) + box + cut])
 
 # ---------- merge order: per D/O B/L -> D/O (+ rider) -> ATTACHED -> ใบเปิดตู้ / คำร้อง ----------
