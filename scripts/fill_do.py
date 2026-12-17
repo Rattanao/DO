@@ -371,8 +371,9 @@ for page in doc:
         if html:
             rect = pymupdf.Rect(45, y, 300, y + 45)
             page.insert_htmlbox(rect, html, css=CSS, archive=arch, scale_low=1)
-            if fr and html == SPECIAL:   # tick over the dots right before FR
-                f = [r for r in page.search_for("FR", clip=rect)]
+            # tick over the dots right before DG (DG cargo) and before FR (flat rack) (user, 2026-12-17)
+            for word, on in (("DG", dg), ("FR", fr)):
+                f = page.search_for(word, clip=rect) if on and html == SPECIAL else []
                 if f:
                     r = f[-1]; h = r.height
                     page.draw_polyline([(r.x0 - 0.95 * h, r.y1 - 0.42 * h), (r.x0 - 0.62 * h, r.y1 - 0.15 * h), (r.x0 - 0.05 * h, r.y0 + 0.12 * h)],

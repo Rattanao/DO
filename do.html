@@ -131,7 +131,7 @@
     </div>
     <p class="rules">
       <b>Every D/O</b>: DEM start date ·
-      <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER · <b>FLAT RACK</b> (<code>20FR</code> / <code>40FR</code> under Container No.): SPECIAL CONTAINER with FR ticked ·
+      <b>DG</b> (<code>UN</code> / <code>CLASS</code>): adds SPECIAL CONTAINER with DG ticked · <b>FLAT RACK</b> (<code>20FR</code> / <code>40FR</code> under Container No.): SPECIAL CONTAINER with FR ticked ·
       <b>Reefer</b> (size under <b>Container No.</b> <code>20RF</code> / <code>40RH</code> / <code>R40H</code> <b>and</b> <code>TEMP</code>; reefer size without TEMP = red warning, no power date): adds the power-charge start date ·
       <b>ISO TANK + DG</b>: SPECIAL CONTAINER only ·
       <b>CFS split</b> (master B/L + A, B, C…): no DEM · <b>Single CFS</b>: same as CY ·
@@ -174,7 +174,7 @@
     <div class="preview hidden" id="preview"><p id="previewText"></p><canvas id="canvas"></canvas></div>
   </section>
 </main>
-<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17a</footer>
+<footer><a href="guide.html">Guide / download program</a> · <a href="https://github.com/Rattanao/DO">github.com/Rattanao/DO</a> · version 2026-12-17b</footer>
 
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
@@ -216,8 +216,9 @@ const MARK = "DO-DEM-FILLED";         // invisible text on every page we fill (s
 const DONE = /DO-DEM-FILLED|CERTIFIED\s*TRUE\s*&\s*CORRECT\s*COPY|เริ่มเก็บค่า/;   // marker, or the old stamp / note in older outputs
 const MON = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const SPECIAL = [[["SPECIAL CONTAINER", false]], [[".......DG..........OP..........FR", false]]];
-// FLAT RACK (20FR / 40FR under Container No.): same note with a tick over the dots before FR (user, 2026-12-17)
-const SPECIAL_FR = [[["SPECIAL CONTAINER", false]], [[".......DG..........OP...", false], [".......", false, "tick"], ["FR", false]]];
+// tick over the dots before DG (DG cargo) and before FR (FLAT RACK 20FR / 40FR under Container No.) (user, 2026-12-17)
+const specialNote = (dg, fr) => [[["SPECIAL CONTAINER", false]],
+  [[".......", false, dg ? "tick" : ""], ["DG..........OP...", false], [".......", false, fr ? "tick" : ""], ["FR", false]]];
 const $ = id => document.getElementById(id);
 let pdfFiles = [], xlsFile = null;    // {name, bytes}
 let report = null;                    // {rows, ata, out, name}
@@ -558,7 +559,7 @@ async function fill(pdfs, xlsBytes, size, dates, ov) {
     const rSize = sizes.length ? (rCode ? [rCode] : null) : full.match(RE_REEFER);
     const reefer = !!(rSize && rTemp);
     const fr = sizes.length ? sizes.some(x => RE_FR.test(x)) : /\b(20|40|45)FR\b/.test(full);   // FLAT RACK = special container
-    const SP = fr ? SPECIAL_FR : SPECIAL;
+    const SP = specialNote(dg, fr);
     const reeferWarn = rSize && !rTemp ? `⛔ reefer size ${rSize[0]} but no TEMP — no power-charge date typed, check the D/O` : "";
     const demLine = dem && !noDem ? [[["เริ่มเก็บค่า DEM. วันที่.  ", false], [fmt(dem) + " ", true]]] : null;
     let kind, parts, rec = null;
